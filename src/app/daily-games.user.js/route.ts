@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const src = (f: string) => readFileSync(path.join(process.cwd(), "src/userscript", f), "utf8");
 
 export async function GET(req: Request) {
@@ -19,6 +19,10 @@ export async function GET(req: Request) {
 // @match        https://www.chainle.io/*
 // @match        https://minutecryptic.com/*
 // @match        https://www.minutecryptic.com/*
+// @match        https://timeguessr.com/*
+// @match        https://www.timeguessr.com/*
+// @match        https://metazooa.com/*
+// @match        https://www.metazooa.com/*
 // @match        https://www.nytimes.com/games/*
 // @grant        GM.getValue
 // @grant        GM.setValue

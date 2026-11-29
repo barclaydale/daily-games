@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { GAMES, todayFor, type Row } from "@/lib/games";
+import { GAMES, TO_TRY, todayFor, type Row } from "@/lib/games";
 
 // Dates depend on the visitor's clock, so "done" is decided in the browser.
 // The minute tick also un-greys cards when a game rolls over.
@@ -38,6 +38,15 @@ export default function PlayGrid({ rows }: { rows: Row[] }) {
           </a>
         ))}
       </div>
+      <section className="try">
+        <h2>Games to try</h2>
+        <p className="lede">Scores aren&apos;t recorded for these.</p>
+        <ul>
+          {TO_TRY.map((g) => (
+            <li key={g.name}><a href={g.url} target="_blank" rel="noopener"><b>{g.name}</b><span>{g.blurb}</span></a></li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

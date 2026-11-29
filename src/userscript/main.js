@@ -22,12 +22,14 @@
     host === "krillion.io" ? "krillion"
     : host === "chainle.io" ? "chainle"
     : host === "minutecryptic.com" ? "minutecryptic"
+    : host === "timeguessr.com" ? "timeguessr"
+    : host === "metazooa.com" ? "metazooa"
     : host === "nytimes.com" && location.pathname.startsWith("/games/wordle") ? "wordle"
     : host === "nytimes.com" && location.pathname.startsWith("/games/connections") ? "connections"
     : null;
   if (!game || window.top !== window.self) return;
 
-  const read = makeReaders(window.localStorage)[game];
+  const read = makeReaders(window.localStorage, window.sessionStorage, document)[game];
 
   function toast(text, bad) {
     const el = document.createElement("div");

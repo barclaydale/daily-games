@@ -1,12 +1,14 @@
-// One reader per game. Each takes the page's localStorage and returns every
-// finished daily puzzle found there. Readers only read; they never write.
+// One reader per game. Each looks at the page's localStorage, sessionStorage or
+// content and returns every finished daily puzzle there. Readers never write.
 // Plain JS because this file is inlined into the userscript as is.
-function makeReaders(ls) {
+function makeReaders(ls, ss, doc) {
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
   const keys = () => Array.from({ length: ls.length }, (_, i) => ls.key(i)).filter(Boolean);
   const json = (k) => {
     try { return JSON.parse(ls.getItem(k)); } catch { return null; }
   };
+  // Games that only show a puzzle number: count days from a known number and date.
+  const dateFor = (n, n0, d0) => new Date(Date.parse(d0) + (n - n0) * 864e5).toISOString().slice(0, 10);
   const iso = (t) => {
     if (t == null) return null;
     const d = new Date(t);
@@ -90,6 +92,33 @@ function makeReaders(ls) {
           return { game: "minutecryptic", puzzleDate: date, score: help.length, maxScore: null, won: true, playedAt: iso(r.ct),
             summary: parts.join(" · "), raw: r };
         });
+    },
+
+    // Lasts only as long as the tab, so it's picked up on the final score page.
+    timeguessr() {
+      let g = null;
+      try { g = JSON.parse(ss.getItem("tg_final_score")); } catch { /* not finished */ }
+      if (!isObj(g) || g.mode !== "daily" || g.archive || !Number.isInteger(g.score)) return [];
+      const n = Number(g.dailyNumber);
+      if (!Number.isInteger(n) || n < 1 || !Array.isArray(g.roundResults) || g.roundResults.length !== 5) return [];
+      const { playArray, ...raw } = g; // photos aren't needed
+      void playArray;
+      return [{ game: "timeguessr", puzzleDate: dateFor(n, 1278, "2026-11-29"), score: g.score, maxScore: 50000, won: null, playedAt: null,
+        summary: g.score.toLocaleString("en-US") + " / 50,000", raw }];
+    },
+
+    // Kept on Metazooa's server, so this reads the finished page. A hint costs 3 guesses.
+    metazooa() {
+      const text = (sel) => ((doc.querySelector(sel) || {}).textContent || "").trim();
+      const num = Array.from(doc.querySelectorAll("h1,h2,h3")).map((h) => /^Animal #(\d+)$/.exec(h.textContent.trim())).find(Boolean);
+      const left = /^\(?(\d+) remaining\)?$/.exec(text('[data-testid="guesses-remaining"]'));
+      const message = text('[data-testid="message"]');
+      const won = /^You win!/.test(message);
+      if (!num || !left || (!won && !/^No more guesses/.test(message))) return [];
+      const used = 20 - Number(left[1]);
+      const puzzleDate = dateFor(Number(num[1]), 1217, "2026-11-29");
+      return [{ game: "metazooa", puzzleDate, score: used, maxScore: 20, won, playedAt: null,
+        summary: won ? used + (used === 1 ? " guess" : " guesses") : "Not found", raw: { number: Number(num[1]), message, remaining: Number(left[1]) } }];
     },
   };
 }

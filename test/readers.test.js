@@ -43,3 +43,21 @@ test("missing or corrupt storage gives nothing", () => {
     assert.deepEqual(read(g, { "games-state-wordleV2/ANON": "{", "games-state-connections/ANON": "null", "krillion:stats:v1": "[]", "chainle:numberbatch-five-rounds-v1:today": "x", "mc-daily-solves-2": "[]" }), []);
   }
 });
+
+test("timeguessr: daily only, dated by number, photos dropped", () => {
+  const g = { mode: "daily", score: 41250, playArray: [{ URL: "x" }], roundResults: [1, 2, 3, 4, 5], dailyNumber: "1278", archive: null };
+  const r = (o) => makeReaders(store({}), store({ tg_final_score: { ...g, ...o } })).timeguessr();
+  assert.deepEqual([r({})[0].puzzleDate, r({})[0].summary, "playArray" in r({})[0].raw], [D, "41,250 / 50,000", false]);
+  assert.equal(r({ dailyNumber: "1277" })[0].puzzleDate, "2026-11-28");
+  for (const o of [{ mode: "play" }, { archive: "2026-11-01" }, { roundResults: [1] }, { dailyNumber: null }]) assert.deepEqual(r(o), []);
+  assert.deepEqual(makeReaders(store({}), store({})).timeguessr(), []);
+});
+test("metazooa: win, loss, in progress, practice", () => {
+  const r = (title, message, left) => makeReaders(store({}), store({}), {
+    querySelectorAll: () => [{ textContent: "Metazooa" }, { textContent: title }],
+    querySelector: (s) => ({ textContent: s.includes("remaining") ? left : message }) }).metazooa();
+  assert.deepEqual(r("Animal #1218", "You win! The answer is x.", "(13 remaining)").map((x) => [x.puzzleDate, x.score, x.summary, x.won]), [["2026-11-30", 7, "7 guesses", true]]);
+  assert.deepEqual(r("Animal #1217", "No more guesses. The answer is x.", "0 remaining").map((x) => [x.puzzleDate, x.summary, x.won]), [[D, "Not found", false]]);
+  assert.deepEqual(r("Animal #1217", "Enter your next guess.", "(13 remaining)"), []);
+  assert.deepEqual(r("Practice", "You win! The answer is x.", "(13 remaining)"), []);
+});
