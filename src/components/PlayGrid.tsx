@@ -1,0 +1,43 @@
+"use client";
+import { useEffect, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { GAMES, todayFor, type Row } from "@/lib/games";
+
+// Dates depend on the visitor's clock, so "done" is decided in the browser.
+// The minute tick also un-greys cards when a game rolls over.
+const subscribe = (cb: () => void) => { const t = setInterval(cb, 30000); return () => clearInterval(t); };
+const minute = () => Math.floor(Date.now() / 60000);
+
+export default function PlayGrid({ rows }: { rows: Row[] }) {
+  const router = useRouter();
+  const now = useSyncExternalStore(subscribe, minute, () => 0);
+
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => { document.removeEventListener("visibilitychange", refresh); window.removeEventListener("pageshow", refresh); };
+  }, [router]);
+
+  const cards = GAMES.map((g) => ({
+    g, done: now ? rows.find((r) => r.game === g.id && r.puzzleDate === todayFor(g, new Date(now * 60000))) : undefined,
+  }));
+  const n = cards.filter((c) => c.done).length;
+
+  return (
+    <>
+      <p className="lede">{!now ? " " : n === GAMES.length ? "All done for today." : `${n} of ${GAMES.length} done today`}</p>
+      <div className="grid">
+        {cards.map(({ g, done }) => (
+          <a key={g.id} href={g.url} target="_blank" rel="noopener" className={done ? "card done" : "card"} data-game={g.id}
+            style={{ "--c": g.color } as React.CSSProperties}>
+            <span className="glyph" aria-hidden>{g.glyph}</span>
+            <span className="name">{g.name}</span>
+            <span className="blurb">{done ? done.summary : g.blurb}</span>
+            <span className="state">{done ? "Done ✓" : "Play →"}</span>
+          </a>
+        ))}
+      </div>
+    </>
+  );
+}

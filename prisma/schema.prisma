@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Variable names match Vercel's Neon integration.
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+// One finished puzzle. `raw` keeps what was read from the game so results can be
+// recalculated if a reader turns out to be wrong.
+model Result {
+  id         Int       @id @default(autoincrement())
+  game       String
+  puzzleDate String // YYYY-MM-DD, the game's own date for the puzzle
+  score      Int
+  maxScore   Int?
+  won        Boolean?
+  summary    String
+  raw        Json
+  device     String?
+  playedAt   DateTime? @db.Timestamptz(3) // only when the game records it
+  recordedAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([game, puzzleDate])
+  @@index([puzzleDate])
+}

@@ -1,0 +1,45 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const makeReaders = new Function(fs.readFileSync(path.join(__dirname, "../src/userscript/readers.js"), "utf8") + "; return makeReaders;")();
+const store = (o) => { const k = Object.keys(o); return { length: k.length, key: (i) => k[i], getItem: (x) => (x in o ? (typeof o[x] === "string" ? o[x] : JSON.stringify(o[x])) : null) }; };
+const read = (g, o) => makeReaders(store(o))[g]();
+const D = "2026-11-29";
+
+test("wordle: captured loss, a win, and skips unfinished or archive games", () => {
+  // First entry is a real state captured from the site.
+  const lost = { puzzleId: "4903", data: { boardState: ["crane", "moist", "pudgy", "fable", "vixen", "whack"], currentRowIndex: 6, status: "FAIL", hardMode: false, isPlayingArchive: false }, schemaVersion: "0.53.1", timestamp: 1795932996, printDate: D };
+  const st = (o, d) => ({ ...lost, printDate: d, data: { ...lost.data, ...o } });
+  const r = read("wordle", { "games-state-wordleV2/ANON": { states: [lost, st({ status: "WIN", boardState: ["crane", "moist", "pudgy", "", "", ""] }, "2026-11-28"), st({ status: "IN_PROGRESS" }, "2026-11-27"), st({ status: "WIN", isPlayingArchive: true }, "2026-01-01")] } });
+  assert.deepEqual(r.map((x) => [x.puzzleDate, x.summary, x.won]), [[D, "X/6", false], ["2026-11-28", "3/6", true]]);
+  assert.match(r[0].playedAt, /^2026-11-29T/);
+});
+test("connections: perfect, mistakes, loss, unfinished", () => {
+  const s = (d, o) => ({ printDate: d, timestamp: 1795932996, data: { guesses: [], solvedCategories: [], isPlayingArchive: false, ...o } });
+  const r = read("connections", { "games-state-connections/ANON": { states: [
+    s(D, { puzzleComplete: true, puzzleWon: true, mistakes: 0 }), s("2026-11-28", { puzzleComplete: true, puzzleWon: true, mistakes: 1 }),
+    s("2026-11-27", { puzzleComplete: true, puzzleWon: false, mistakes: 4, solvedCategories: [{}, {}] }), s("2026-11-26", { puzzleComplete: false, mistakes: 2 })] } });
+  assert.deepEqual(r.map((x) => x.summary), ["Perfect", "1 mistake", "Lost · 2 groups"]);
+});
+test("krillion: history, with and without an account prefix", () => {
+  const h = { [D]: { dayNumber: 137, score: 310, tiers: ["a", "b", "miss", "c", "d", "e", "f"], results: [] }, junk: {} };
+  for (const k of ["krillion:stats:v1", "krillion:account:abc:krillion:stats:v1"])
+    assert.deepEqual(read("krillion", { [k]: { history: h } }).map((x) => [x.puzzleDate, x.score, x.summary]), [[D, 310, "310 m · 6/7 answered"]]);
+});
+test("chainle: sums five rounds once per day, skips partial and archive games", () => {
+  const P = "chainle:numberbatch-five-rounds-v1:";
+  const g = (day, pts) => ({ day, at: 4, updatedAt: 1795932996000, rounds: pts.map((p) => ({ key: "k", result: p === null ? null : { guess: "a", points: p, connections: [] } })) });
+  const r = read("chainle", { [P + "today"]: g(D, [1000, 900, 800, 700, 600]), [P + "today:" + D]: g(D, [1000, 900, 800, 700, 600]), [P + "today:2026-11-28"]: g("2026-11-28", [1, 2, 3, null, null]), [P + "archive:2026-11-01"]: g("2026-11-01", [1, 1, 1, 1, 1]) });
+  assert.deepEqual(r.map((x) => [x.puzzleDate, x.score, x.summary]), [[D, 4000, "4,000 pts"]]);
+});
+test("minute cryptic: hints, letters and time", () => {
+  const r = read("minutecryptic", { "mc-daily-solves-2": { [D]: { ds: D, h: ["HINT", "LETTER", "HINT"], ct: "2026-11-29T12:00:00Z", ts: 94 }, "2026-11-28": { ds: "2026-11-28" } } });
+  assert.deepEqual(r.map((x) => [x.score, x.summary]), [[3, "2 hints · 1 letter · 1:34"], [0, "No help"]]);
+});
+test("missing or corrupt storage gives nothing", () => {
+  for (const g of ["wordle", "connections", "krillion", "chainle", "minutecryptic"]) {
+    assert.deepEqual(read(g, {}), []);
+    assert.deepEqual(read(g, { "games-state-wordleV2/ANON": "{", "games-state-connections/ANON": "null", "krillion:stats:v1": "[]", "chainle:numberbatch-five-rounds-v1:today": "x", "mc-daily-solves-2": "[]" }), []);
+  }
+});
