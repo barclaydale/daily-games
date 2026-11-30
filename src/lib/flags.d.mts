@@ -1,5 +1,5 @@
 export type Flag = { code: string; name: string; region: string; area: string };
-export type Stat = { total: number; correct: number; recent: boolean[] };
+export type Stat = { total: number; correct: number; hinted: number; recent: boolean[]; recentHints: number[] };
 export type Stats = Record<string, Stat | undefined>;
 export const FLAGS: Flag[];
 export const flagByCode: Map<string, Flag>;
@@ -13,7 +13,7 @@ export function hintWords(name: string, shown: number): (string | null)[][];
 export function shuffle<T>(list: T[]): T[];
 export function choicesFor(code: string): string[];
 export function poolCodes(id: string, stats: Stats): string[];
-export function withAnswers(stats: Stats, answers: { flag: string; correct: boolean }[]): Stats;
+export function withAnswers(stats: Stats, answers: { flag: string; correct: boolean; hints?: number }[]): Stats;
 export function findFlag(typed: string): string | undefined;
 export function lookalikes(code: string): { code: string; tip: string }[];
 export function tipFor(a: string, b: string): string | undefined;

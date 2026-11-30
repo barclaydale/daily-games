@@ -59,7 +59,16 @@ test("pools", async () => {
   assert.equal(poolCodes("never", s).length, 192);
   assert.deepEqual(poolCodes("last3", s).sort(), ["de", "es", "fr"]);
   assert.deepEqual(poolCodes("last1", s).sort(), ["es", "fr"]);
-  assert.deepEqual(s.it, { total: 4, correct: 3, recent: [true, true, true] });
+  assert.deepEqual(s.it, { total: 4, correct: 3, hinted: 0, recent: [true, true, true], recentHints: [0, 0, 0] });
+});
+
+test("right with hints: only when the latest try was right and used hints", async () => {
+  const { poolCodes, withAnswers } = await load;
+  const a = (flag, correct, hints) => ({ flag, correct, hints });
+  const s = withAnswers({}, [a("fr", true, 2), a("de", true, 1), a("de", true, 0), a("it", false, 3), a("es", true, 4), a("es", false, 0), a("pt", true, 0), a("se", false, 0), a("se", true, 1)]);
+  assert.deepEqual(poolCodes("hints", s).sort(), ["fr", "se"]);
+  assert.deepEqual(s.de, { total: 2, correct: 2, hinted: 1, recent: [true, true], recentHints: [0, 1] });
+  assert.equal(s.it.hinted, 0);
 });
 
 test("lookalike tips name real flags, once per pair", async () => {

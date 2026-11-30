@@ -14,6 +14,7 @@ let memory: Attempt[] = [];
 const readQueue = (): Attempt[] => { try { return JSON.parse(localStorage.getItem(QUEUE) ?? "[]"); } catch { return memory; } };
 const writeQueue = (q: Attempt[]) => { memory = q; try { localStorage.setItem(QUEUE, JSON.stringify(q)); } catch { /* kept in memory */ } };
 
+const hintsText = (n: number) => `${n} ${n === 1 ? "hint" : "hints"}`;
 const nameOf = (code: string) => flagByCode.get(code)!.name;
 
 const wiki = (name: string) => `https://en.wikipedia.org/wiki/Special:Search?go=Go&search=${encodeURIComponent("Flag of " + name)}`;
@@ -106,9 +107,10 @@ export default function FlagQuiz({ initial, connected }: { initial: Stats; conne
 
   if (quiz) {
     const right = quiz.done.filter((a) => a.correct).length;
+    const hinted = quiz.done.filter((a) => a.correct && a.hints).length;
     return (
       <>
-        <h2 className="big">{right} of {quiz.done.length} right</h2>
+        <h2 className="big">{right} of {quiz.done.length} right{hinted > 0 && `, ${hinted} with hints`}</h2>
         <div className="row">
           <button type="button" className="btn" onClick={() => setQuiz(null)}>New quiz</button>
         </div>
@@ -117,8 +119,8 @@ export default function FlagQuiz({ initial, connected }: { initial: Stats; conne
           {quiz.done.map((a) => (
             <li key={a.id}>
               <FlagImg code={a.flag} named />
-              <span><b>{nameOf(a.flag)}</b><small>{a.correct ? (a.hints ? `Right with ${a.hints} ${a.hints === 1 ? "hint" : "hints"}` : "Right") : a.answer ? `You said ${a.answer}` : "Not answered"}</small></span>
-              <Marks recent={[a.correct]} />
+              <span><b>{nameOf(a.flag)}</b><small>{a.correct ? "Right" : a.answer ? `You said ${a.answer}` : "Not answered"}{a.hints > 0 && ` with ${hintsText(a.hints)}`}</small></span>
+              <Marks recent={[a.correct]} hints={[a.hints]} />
             </li>
           ))}
         </ul>
@@ -230,6 +232,7 @@ function Ask({ q, mode, nextLabel, onAnswer, onNext }: { q: Question; mode: Mode
         <div className="verdict">
           <p role="status"><b className={result.correct ? "ok" : "no"}>{result.correct ? "Right" : "Wrong"}</b>{" "}
             {result.correct && !result.typo ? name : `Answer: ${name}.`}
+            {result.correct && hints > 0 && ` with ${hintsText(hints)}.`}
             {result.typo && ` You typed ${result.picked}, close enough.`}
             {!result.correct && mode === "type" && result.picked && !findFlag(result.picked) && ` You typed ${result.picked}.`}
             {result.allShown && " Every letter was shown, so it counts as wrong."}</p>
@@ -287,8 +290,9 @@ function Connect({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Marks({ recent }: { recent: boolean[] }) {
-  return <span className="marks">{recent.map((c, i) => <span key={i} className={c ? "ok" : "no"}><span aria-hidden>{c ? "✓" : "✗"}</span><span className="sr">{c ? "right " : "wrong "}</span></span>)}</span>;
+// A small number beside a mark is how many hints were used.
+function Marks({ recent, hints }: { recent: boolean[]; hints: number[] }) {
+  return <span className="marks">{recent.map((c, i) => <span key={i} className={c ? "ok" : "no"}><span aria-hidden>{c ? "✓" : "✗"}</span><span className="sr">{c ? "right " : "wrong "}</span>{hints[i] > 0 && <sup><span className="sr">with </span>{hints[i]}<span className="sr"> {hints[i] === 1 ? "hint" : "hints"} </span></sup>}</span>)}</span>;
 }
 
 const SORTS = [["worst", "Weakest first"], ["name", "A to Z"]] as const;
@@ -305,14 +309,14 @@ function Progress({ stats }: { stats: Stats }) {
       <h2 className="big">Your flags</h2>
       {!total ? <p className="lede">Flags you&apos;ve answered will be listed here.</p> : (
         <>
-          <p className="lede">{seen.length} of {FLAGS.length} tried, {Math.round((100 * right) / total)}% right overall. Marks show the last three tries, newest on the right.</p>
+          <p className="lede">{seen.length} of {FLAGS.length} tried, {Math.round((100 * right) / total)}% right overall. Marks show the last three tries, newest on the right. A small number is how many hints you used.</p>
           <div className="chips">{SORTS.map(([id, label]) => <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>)}</div>
           <ul className="flaglist">
             {seen.map((f) => (
               <li key={f.code}>
                 <FlagImg code={f.code} named />
-                <span><b>{f.name}</b><small>{f.s.correct} of {f.s.total} right</small></span>
-                <Marks recent={[...f.s.recent].reverse()} />
+                <span><b>{f.name}</b><small>{f.s.correct} of {f.s.total} right{f.s.hinted > 0 && `, ${f.s.hinted} with hints`}</small></span>
+                <Marks recent={[...f.s.recent].reverse()} hints={[...f.s.recentHints].reverse()} />
               </li>
             ))}
           </ul>

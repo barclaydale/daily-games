@@ -89,6 +89,7 @@ kbd { font: inherit; font-size: 13px; font-weight: 400; color: var(--soft); }
 .flaglist img { width: 52px; height: 36px; object-fit: contain; filter: drop-shadow(0 0 1px #888); }
 .flaglist small { display: block; color: var(--soft); font-size: 14px; }
 .marks { display: flex; gap: 8px; font-weight: 700; }
+.marks sup { margin-left: 1px; font-size: 11px; line-height: 1; color: var(--soft); }
 .learn { padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .learn p:last-child { margin-bottom: 0; }
 .learn a { color: inherit; }

@@ -148,8 +148,9 @@ export const POOLS = [
   { id: "never", name: "Never done", test: (s) => !s },
   { id: "last3", name: "Wrong in last 3 tries", test: (s) => !!s && s.recent.includes(false) },
   { id: "last1", name: "Wrong last time", test: (s) => !!s && s.recent[0] === false },
+  { id: "hints", name: "Right with hints", test: (s) => !!s && s.recent[0] === true && s.recentHints[0] > 0 },
 ];
-/** `stats` maps code to { total, correct, recent: newest-first, up to 3 }. */
+/** `stats` maps code to { total, correct, hinted: right with hints, recent and recentHints: newest-first, up to 3 }. */
 export const poolCodes = (id, stats) => {
   const p = POOLS.find((x) => x.id === id);
   return FLAGS.filter((f) => p.test(stats[f.code])).map((f) => f.code);
@@ -159,8 +160,15 @@ export const poolCodes = (id, stats) => {
 export function withAnswers(stats, answers) {
   const out = { ...stats };
   for (const a of answers) {
-    const s = out[a.flag] ?? { total: 0, correct: 0, recent: [] };
-    out[a.flag] = { total: s.total + 1, correct: s.correct + (a.correct ? 1 : 0), recent: [a.correct, ...s.recent].slice(0, 3) };
+    const s = out[a.flag] ?? { total: 0, correct: 0, hinted: 0, recent: [], recentHints: [] };
+    const hints = a.hints ?? 0;
+    out[a.flag] = {
+      total: s.total + 1,
+      correct: s.correct + (a.correct ? 1 : 0),
+      hinted: s.hinted + (a.correct && hints ? 1 : 0),
+      recent: [a.correct, ...s.recent].slice(0, 3),
+      recentHints: [hints, ...s.recentHints].slice(0, 3),
+    };
   }
   return out;
 }
