@@ -1,17 +1,10 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { bearerOk as authorized } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { gameById } from "@/lib/games";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const hash = (s: string) => createHash("sha256").update(s).digest();
-
-function authorized(req: Request) {
-  const key = process.env.INGEST_KEY;
-  const given = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
-  return !!key && timingSafeEqual(hash(given), hash(key));
-}
 
 type In = { game: string; puzzleDate: string; score: number; maxScore: number | null; won: boolean | null; summary: string; raw: object; playedAt: string | null };
 

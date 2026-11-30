@@ -6,7 +6,7 @@ export default function Tabs() {
   const path = usePathname();
   return (
     <nav className="tabs">
-      {[["/", "Play"], ["/records", "Records"]].map(([href, label]) => (
+      {[["/", "Play"], ["/flags", "Flags"], ["/records", "Records"]].map(([href, label]) => (
         <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>
       ))}
     </nav>

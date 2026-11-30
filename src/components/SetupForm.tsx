@@ -18,7 +18,7 @@ export default function SetupForm() {
   async function connect(e: React.FormEvent) {
     e.preventDefault();
     setMsg("Checking…");
-    const r = await fetch("/api/results", { headers: { Authorization: `Bearer ${key.trim()}` } }).catch(() => null);
+    const r = await fetch("/api/connect", { method: "POST", headers: { Authorization: `Bearer ${key.trim()}` } }).catch(() => null);
     if (!r?.ok) return setMsg(r?.status === 401 ? "That key isn't right." : "Couldn't reach the site. Try again.");
     // A string detail crosses the userscript sandbox safely; objects may not.
     window.dispatchEvent(new CustomEvent("dg:key", { detail: JSON.stringify({ key: key.trim(), device: device.trim() }) }));

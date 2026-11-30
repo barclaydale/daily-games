@@ -27,3 +27,16 @@ model Result {
   @@unique([game, puzzleDate])
   @@index([puzzleDate])
 }
+
+// One answered flag. The browser makes the id, so a resent answer isn't counted twice.
+model FlagAttempt {
+  id         String   @id @db.Uuid
+  flag       String // ISO code, e.g. "fr"
+  correct    Boolean
+  mode       String // "choice" or "type"
+  hints      Int      @default(0)
+  answer     String?
+  answeredAt DateTime @db.Timestamptz(3)
+
+  @@index([flag, answeredAt])
+}
