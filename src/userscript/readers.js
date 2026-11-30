@@ -50,13 +50,22 @@ function makeReaders(ls, ss, doc) {
     chainle() {
       const PRE = "chainle:numberbatch-five-rounds-v1:today";
       const out = {};
+      // Chainle saves its comparison with other players by date. Same checks and rounding as its own page.
+      const standings = json("chainle:standing");
+      const beat = (g, score) => {
+        const e = isObj(standings) ? standings[g.day] : null;
+        const s = isObj(e) && isObj(e.standing) ? e.standing : null;
+        if (!s || e.guesses !== g.rounds.map((r) => r.result.guess || "").join(",") || s.total !== score) return null;
+        if (!Number.isInteger(s.players) || !Number.isInteger(s.below) || s.players < 12 || s.below < 0 || s.below > s.players - 1) return null;
+        return Math.floor((s.below / (s.players - 1)) * 100);
+      };
       for (const k of keys().filter((k) => k === PRE || k.startsWith(PRE + ":"))) {
         const g = json(k);
         if (!isObj(g) || !DATE.test(g.day) || !Array.isArray(g.rounds) || g.rounds.length !== 5) continue;
         if (!g.rounds.every((r) => r && r.result && Number.isInteger(r.result.points))) continue;
         const pts = g.rounds.map((r) => r.result.points);
         const score = pts.reduce((a, b) => a + b, 0);
-        out[g.day] = { game: "chainle", puzzleDate: g.day, score, maxScore: 5000, won: null, playedAt: iso(g.updatedAt || null),
+        out[g.day] = { game: "chainle", puzzleDate: g.day, score, maxScore: 5000, won: null, playedAt: iso(g.updatedAt || null), percentile: beat(g, score),
           summary: score.toLocaleString("en-US") + " pts", raw: g };
       }
       return Object.values(out);

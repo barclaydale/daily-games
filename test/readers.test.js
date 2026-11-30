@@ -72,3 +72,17 @@ test("krillion: percentile only for the dive on screen", () => {
   assert.deepEqual(r("Play", "better than 87% of today's players"), [null, null]);
   assert.deepEqual(r("Dive #137 complete", "better than 87% of pack players"), [null, null]);
 });
+
+test("chainle: percentile from its saved standing, only for this play", () => {
+  const P = "chainle:numberbatch-five-rounds-v1:today";
+  const g = { day: D, at: 4, updatedAt: 1795932996000, rounds: [1000, 900, 800, 700, 600].map((points) => ({ key: "k", result: { guess: "a", points } })) };
+  const r = (entry, day = D) => read("chainle", { [P]: g, "chainle:standing": { [day]: entry } })[0].percentile;
+  const s = { total: 4000, players: 201, below: 175, buckets: [], counted: true, recorded: 4000 };
+  const e = (o) => ({ guesses: "a,a,a,a,a", at: 1, standing: { ...s, ...o } });
+  assert.equal(r(e({})), 87);
+  assert.equal(r(e({ below: 0 })), 0);
+  assert.equal(r(e({ below: 200 })), 100);
+  for (const bad of [e({ players: 11, below: 3 }), e({ below: 201 }), e({ total: 3999 }), { ...e({}), guesses: "b,a,a,a,a" }, {}, null]) assert.equal(r(bad), null);
+  assert.equal(r(e({}), "2026-11-28"), null);
+  assert.equal(read("chainle", { [P]: g })[0].percentile, null);
+});
