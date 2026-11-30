@@ -25,7 +25,7 @@ export default function RecordsList({ rows }: { rows: Row[] }) {
               <li key={r.id} style={{ "--c": gameById.get(r.game)?.color } as React.CSSProperties}>
                 <span className="dot" aria-hidden />
                 <span className="rname">{gameById.get(r.game)?.name ?? r.game}</span>
-                <span className="rsum">{r.summary}</span>
+                <span className="rsum">{r.summary}{r.percentile !== null && ` · better than ${r.percentile}%`}</span>
                 <span className="rdev">{r.device}</span>
               </li>
             ))}

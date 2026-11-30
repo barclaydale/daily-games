@@ -61,3 +61,14 @@ test("metazooa: win, loss, in progress, practice", () => {
   assert.deepEqual(r("Animal #1217", "Enter your next guess.", "(13 remaining)"), []);
   assert.deepEqual(r("Practice", "You win! The answer is x.", "(13 remaining)"), []);
 });
+
+test("krillion: percentile only for the dive on screen", () => {
+  const h = { [D]: { dayNumber: 137, score: 310, tiers: Array(7).fill("a") }, "2026-11-28": { dayNumber: 136, score: 200, tiers: Array(7).fill("a") } };
+  const r = (dive, text) => makeReaders(store({ "krillion:stats:v1": JSON.stringify({ history: h }) }), store({}), {
+    querySelectorAll: (s) => [{ textContent: s === "span" ? dive : text }] }).krillion().map((x) => x.percentile);
+  assert.deepEqual(r("Dive #137 complete", "better than 87% of today's players"), [87, null]);
+  assert.deepEqual(r("Dive #137 complete", "better than 99.71% of today\u2019s players"), [99.71, null]);
+  assert.deepEqual(r("Dive #137 complete", "loading"), [null, null]);
+  assert.deepEqual(r("Play", "better than 87% of today's players"), [null, null]);
+  assert.deepEqual(r("Dive #137 complete", "better than 87% of pack players"), [null, null]);
+});

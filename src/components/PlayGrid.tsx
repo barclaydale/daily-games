@@ -33,7 +33,7 @@ export default function PlayGrid({ rows }: { rows: Row[] }) {
             style={{ "--c": g.color } as React.CSSProperties}>
             <span className="glyph" aria-hidden>{g.glyph}</span>
             <span className="name">{g.name}</span>
-            <span className="blurb">{done ? done.summary : g.blurb}</span>
+            <span className="blurb">{done ? done.summary + (done.percentile !== null ? ` · better than ${done.percentile}%` : "") : g.blurb}</span>
             <span className="state">{done ? "Done ✓" : "Play →"}</span>
           </a>
         ))}

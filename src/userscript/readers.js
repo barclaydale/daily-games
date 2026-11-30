@@ -25,13 +25,22 @@ function makeReaders(ls, ss, doc) {
   return {
     krillion() {
       const out = [];
+      // Only the finished screen has the percentile: shown once loaded, for that screen's dive.
+      const shown = (sel, re) => {
+        if (!doc) return null;
+        for (const el of doc.querySelectorAll(sel)) { const m = re.exec(el.textContent.trim()); if (m) return Number(m[1]); }
+        return null;
+      };
+      const dive = shown("span", /^Dive #(\d+) complete$/i);
+      const better = shown("p", /^better than (\d+(?:\.\d+)?)% of today.s players$/i);
       // Signed-in copies of the same key carry an account prefix.
       for (const k of keys().filter((k) => k.endsWith("krillion:stats:v1"))) {
         const history = (json(k) || {}).history;
         for (const [date, r] of Object.entries(isObj(history) ? history : {})) {
           if (!DATE.test(date) || !isObj(r) || !Number.isInteger(r.score) || !Array.isArray(r.tiers) || r.tiers.length !== 7) continue;
           const hits = r.tiers.filter((t) => t !== "miss").length;
-          out.push({ game: "krillion", puzzleDate: date, score: r.score, maxScore: 700, won: null, playedAt: null,
+          const percentile = dive !== null && r.dayNumber === dive && better !== null && better <= 100 ? better : null;
+          out.push({ game: "krillion", puzzleDate: date, score: r.score, maxScore: 700, won: null, playedAt: null, percentile,
             summary: r.score + " m · " + hits + "/7 answered", raw: r });
         }
       }

@@ -34,4 +34,4 @@ export const gameById = new Map(GAMES.map((g) => [g.id, g]));
 export const todayFor = (g: Game, now = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: g.tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 
-export type Row = { id: number; game: string; puzzleDate: string; score: number; maxScore: number | null; won: boolean | null; summary: string; device: string | null };
+export type Row = { id: number; game: string; puzzleDate: string; score: number; maxScore: number | null; won: boolean | null; summary: string; percentile: number | null; device: string | null };

@@ -59,7 +59,9 @@
       const found = read();
       if (!found.length) return;
       const sent = new Set(JSON.parse(await GM.getValue("sent", "[]")));
-      const id = (r) => r.game + "|" + r.puzzleDate;
+      // A percentile that appears or changes later is sent as an update.
+      const id = (r) => r.game + "|" + r.puzzleDate + (r.percentile == null ? "" : "|" + r.percentile);
+      const label = (r) => r.summary + (r.percentile == null ? "" : " · better than " + r.percentile + "%");
       const fresh = found.filter((r) => !sent.has(id(r))).slice(0, 50);
       if (!fresh.length) return;
       const key = await GM.getValue("key", "");
@@ -71,7 +73,7 @@
         const now = JSON.parse(await GM.getValue("sent", "[]"));
         await GM.setValue("sent", JSON.stringify([...new Set([...now, ...fresh.map(id)])].slice(-3000)));
         warned = false;
-        toast("Daily Games: saved " + (fresh.length === 1 ? fresh[0].summary : fresh.length + " results") + " ✓");
+        toast("Daily Games: saved " + (fresh.length === 1 ? label(fresh[0]) : fresh.length + " results") + " ✓");
       } else warn(status === 401 ? "Daily Games: wrong key, reconnect at " + SITE + "/setup" : "Daily Games: couldn't save, will retry");
     } catch (e) {
       console.warn("[Daily Games]", e);

@@ -6,7 +6,7 @@ import { gameById } from "@/lib/games";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-type In = { game: string; puzzleDate: string; score: number; maxScore: number | null; won: boolean | null; summary: string; raw: object; playedAt: string | null };
+type In = { game: string; puzzleDate: string; score: number; maxScore: number | null; won: boolean | null; summary: string; raw: object; playedAt: string | null; percentile?: number | null };
 
 function valid(r: unknown): r is In {
   const x = r as In;
@@ -16,6 +16,7 @@ function valid(r: unknown): r is In {
     && Number.isInteger(x.score) && x.score >= 0 && x.score < 1e6
     && (x.maxScore === null || (Number.isInteger(x.maxScore) && x.maxScore < 1e6))
     && (x.won === null || typeof x.won === "boolean")
+    && (x.percentile == null || (typeof x.percentile === "number" && x.percentile >= 0 && x.percentile <= 100))
     && typeof x.summary === "string" && x.summary.length <= 120
     && !!x.raw && typeof x.raw === "object" && JSON.stringify(x.raw).length < 50_000
     && (x.playedAt === null || (typeof x.playedAt === "string" && !isNaN(Date.parse(x.playedAt))));
@@ -43,5 +44,8 @@ export async function POST(req: Request) {
       "score" = EXCLUDED."score", "maxScore" = EXCLUDED."maxScore", "won" = EXCLUDED."won",
       "summary" = EXCLUDED."summary", "raw" = EXCLUDED."raw", "device" = EXCLUDED."device", "playedAt" = EXCLUDED."playedAt"
     WHERE EXCLUDED."playedAt" < "Result"."playedAt"` as Prisma.PrismaPromise<number>));
+  // Percentiles arrive after the score and move through the day: keep the latest, for the score that counted.
+  await prisma.$transaction(list.filter((r: In) => r.percentile != null).map((r: In) => prisma.result.updateMany({
+    where: { game: r.game, puzzleDate: r.puzzleDate, score: r.score }, data: { percentile: r.percentile } })));
   return NextResponse.json({ ok: true, saved: saved.reduce((a, b) => a + b, 0) });
 }

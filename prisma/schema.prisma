@@ -18,6 +18,7 @@ model Result {
   score      Int
   maxScore   Int?
   won        Boolean?
+  percentile Float? // share of players beaten, 0 to 100, when the game shows it
   summary    String
   raw        Json
   device     String?

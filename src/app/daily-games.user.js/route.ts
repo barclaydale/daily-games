@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const src = (f: string) => readFileSync(path.join(process.cwd(), "src/userscript", f), "utf8");
 
 export async function GET(req: Request) {
