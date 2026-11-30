@@ -86,3 +86,16 @@ test("chainle: percentile from its saved standing, only for this play", () => {
   assert.equal(r(e({}), "2026-11-28"), null);
   assert.equal(read("chainle", { [P]: g })[0].percentile, null);
 });
+
+test("thrice: share text, points per question, rank on the results page", () => {
+  const r = (share, main = "") => makeReaders(store({}), store({}), {
+    querySelector: (s) => s === "#main" ? { textContent: main } : share === null ? null : { getAttribute: () => share } }).thrice();
+  // Captured from the site.
+  const mixed = "Thrice Game #1249 → 9 points!\n🎲: 3️⃣2️⃣1️⃣❌3️⃣\nhttps://thricegame.com";
+  const got = r(mixed, "You ranked in the top\n  21% of players today.")[0];
+  assert.deepEqual([got.puzzleDate, got.score, got.summary, got.percentile, got.raw.points], [D, 9, "9/15 · 3 2 1 ✗ 3", 79, [3, 2, 1, 0, 3]]);
+  assert.equal(r(mixed)[0].percentile, null);
+  assert.deepEqual(r("Thrice Game #1250 → 0 points.\n🎲: ❌❌❌❌❌\nhttps://thricegame.com").map((x) => [x.puzzleDate, x.score, x.summary]), [["2026-11-30", 0, "0/15 · ✗ ✗ ✗ ✗ ✗"]]);
+  assert.equal(r("Thrice Game #1249 → 1 point.\n🎲: ❌❌❌❌1️⃣")[0].score, 1);
+  for (const bad of [null, "", "Thrice Game #1249 → 8 points!\n🎲: 3️⃣2️⃣1️⃣❌3️⃣", "Thrice Game #1249 → 3 points!\n🎲: 3️⃣"]) assert.deepEqual(r(bad), []);
+});

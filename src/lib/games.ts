@@ -10,11 +10,11 @@ export const GAMES: Game[] = [
   { id: "wordle", name: "Wordle", blurb: "Six tries at a five-letter word.", url: "https://www.nytimes.com/games/wordle/index.html", glyph: "🟩", color: "#4f9a56" },
   { id: "timeguessr", name: "TimeGuessr", blurb: "Guess where and when five photos were taken.", url: "https://timeguessr.com/play?mode=daily", glyph: "📷", color: "#b5703c", tz: "America/Denver" },
   { id: "metazooa", name: "Metazooa", blurb: "Find the mystery animal in twenty guesses.", url: "https://metazooa.com/play/daily", glyph: "🐾", color: "#3c9c8c", tz: "UTC" },
+  { id: "thrice", name: "Thrice", blurb: "Five trivia questions, three clues each.", url: "https://thrice.geekswhodrink.com/", glyph: "🎲", color: "#c9a227", tz: "America/New_York" },
 ];
 
 // Shown under the cards. Links only: nothing is recorded for these.
 export const TO_TRY: { name: string; blurb: string; url: string }[] = [
-  { name: "Thrice", blurb: "Trivia with three clues per question.", url: "https://thrice.geekswhodrink.com/" },
   { name: "Immaculate Grid", blurb: "Fill a 3×3 grid with athletes. Rarer is better.", url: "https://www.sports-reference.com/immaculate-grid/" },
   { name: "Strands", blurb: "A themed word search from the NYT.", url: "https://www.nytimes.com/games/strands" },
   { name: "Raddle", blurb: "Get from one word to another, clue by clue.", url: "https://raddle.quest/" },

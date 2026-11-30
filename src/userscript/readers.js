@@ -125,6 +125,24 @@ function makeReaders(ls, ss, doc) {
         summary: g.score.toLocaleString("en-US") + " / 50,000", raw }];
     },
 
+    // Kept on Thrice's server: the share button carries the whole result once the game is over.
+    // The rank is only on the results page, shown when the game is opened again.
+    thrice() {
+      const btn = doc.querySelector("[data-mobile-share-text]");
+      const text = (btn && btn.getAttribute("data-mobile-share-text")) || "";
+      const m = /^Thrice Game #(\d+) → (\d+) points?/.exec(text);
+      const marks = text.match(/[123]\uFE0F?\u20E3|\u274C/g) || [];
+      if (!m || marks.length !== 5) return [];
+      const pts = marks.map((x) => Number(x[0]) || 0);
+      const score = Number(m[2]);
+      if (pts.reduce((a, b) => a + b, 0) !== score) return [];
+      const main = doc.querySelector("#main");
+      const top = /ranked in the top (\d+)% of players today/.exec(((main && main.textContent) || "").replace(/\s+/g, " "));
+      const percentile = top && Number(top[1]) <= 100 ? 100 - Number(top[1]) : null;
+      return [{ game: "thrice", puzzleDate: dateFor(Number(m[1]), 1249, "2026-11-29"), score, maxScore: 15, won: null, playedAt: null, percentile,
+        summary: score + "/15 · " + pts.map((p) => p || "✗").join(" "), raw: { number: Number(m[1]), points: pts, top: top ? Number(top[1]) : null } }];
+    },
+
     // Kept on Metazooa's server, so this reads the finished page. A hint costs 3 guesses.
     metazooa() {
       const text = (sel) => ((doc.querySelector(sel) || {}).textContent || "").trim();
