@@ -143,6 +143,30 @@ function makeReaders(ls, ss, doc) {
         summary: score + "/15 · " + pts.map((p) => p || "✗").join(" "), raw: { number: Number(m[1]), points: pts, top: top ? Number(top[1]) : null } }];
     },
 
+    // One key per puzzle date. Scored as Raddle scores it: 5 points a rung with no help, 2 after
+    // showing the clue, 0 after showing the answer. A past puzzle finished later isn't a daily play.
+    raddle() {
+      const out = [];
+      for (const k of keys()) {
+        const m = /^raddle_(\d{4}-\d{2}-\d{2})$/.exec(k);
+        const g = m && json(k);
+        if (!isObj(g) || !Array.isArray(g.ladder) || g.ladder.length < 3) continue;
+        const done = Date.parse(g.completedAt);
+        if (isNaN(done) || done > Date.parse(m[1]) + 30 * 36e5) continue;
+        if (!g.ladder.every((r) => isObj(r) && r.isRevealed === true)) continue;
+        const reveals = g.ladder.map((r) => (Number.isInteger(r.reveals) && r.reveals > 0 ? r.reveals : 0));
+        const score = reveals.reduce((a, r) => a + (r === 0 ? 5 : r === 1 ? 2 : 0), 0);
+        const max = g.ladder.length * 5;
+        const clues = reveals.filter((r) => r === 1).length, answers = reveals.filter((r) => r > 1).length;
+        const secs = Math.round((done - Date.parse(g.startTime)) / 1000);
+        const help = [clues && plural(clues, "clue"), answers && plural(answers, "answer")].filter(Boolean).join(", ");
+        out.push({ game: "raddle", puzzleDate: m[1], score, maxScore: max, won: null, playedAt: iso(done),
+          summary: Math.floor((score / max) * 100) + "% · " + (help ? help + " shown" : "no help") + (secs > 0 && secs < 3 * 3600 ? " · " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0") : ""),
+          raw: { reveals, startTime: g.startTime, completedAt: g.completedAt, completionDetails: g.completionDetails } });
+      }
+      return out;
+    },
+
     // Kept on Metazooa's server, so this reads the finished page. A hint costs 3 guesses.
     metazooa() {
       const text = (sel) => ((doc.querySelector(sel) || {}).textContent || "").trim();

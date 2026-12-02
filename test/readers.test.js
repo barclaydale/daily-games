@@ -99,3 +99,22 @@ test("thrice: share text, points per question, rank on the results page", () => 
   assert.equal(r("Thrice Game #1249 → 1 point.\n🎲: ❌❌❌❌1️⃣")[0].score, 1);
   for (const bad of [null, "", "Thrice Game #1249 → 8 points!\n🎲: 3️⃣2️⃣1️⃣❌3️⃣", "Thrice Game #1249 → 3 points!\n🎲: 3️⃣"]) assert.deepEqual(r(bad), []);
 });
+
+test("raddle: scored like Raddle, unfinished and late archive plays skipped", () => {
+  // Shape captured from the site; words aren't stored.
+  const rung = (reveals) => ({ id: 0, active: false, status: "revealed", isRevealed: true, isClueShown: true, reveals });
+  const g = (reveals, o = {}) => ({ name: "A → B", ladder: reveals.map(rung), movingDown: true, showFullLadder: true,
+    startTime: "2026-12-02T04:02:48.588Z", completedAt: "2026-12-02T04:05:41.703Z", completionDetails: { lastSolvedRung: 10, lastSolvedDirection: "down" }, ...o });
+  const r = read("raddle", {
+    "raddle_2026-12-02": g([0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0]),
+    "raddle_2026-12-01": g([0, 1, 0, 0, 1, 2, 0], { startTime: "2026-12-01T20:00:00Z", completedAt: "2026-12-01T20:10:05Z" }),
+    "raddle_2026-11-30": g([0, 0, 0], { completedAt: null }),
+    "raddle_2026-11-29": { ...g([0, 0, 0]), ladder: [rung(0), { ...rung(0), isRevealed: false }, rung(0)] },
+    "raddle_2026-11-01": g([0, 0, 0], { completedAt: "2026-11-20T00:00:00Z" }),
+    raddle_game_state_all: { completedAny: true },
+  });
+  assert.deepEqual(r.map((x) => [x.puzzleDate, x.score, x.maxScore, x.summary]), [
+    ["2026-12-02", 50, 55, "90% · 1 answer shown · 2:53"],
+    ["2026-12-01", 24, 35, "68% · 2 clues, 1 answer shown · 10:05"],
+  ]);
+});

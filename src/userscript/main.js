@@ -25,6 +25,7 @@
     : host === "timeguessr.com" ? "timeguessr"
     : host === "metazooa.com" ? "metazooa"
     : host === "thrice.geekswhodrink.com" ? "thrice"
+    : host === "raddle.quest" ? "raddle"
     : host === "nytimes.com" && location.pathname.startsWith("/games/wordle") ? "wordle"
     : host === "nytimes.com" && location.pathname.startsWith("/games/connections") ? "connections"
     : null;
