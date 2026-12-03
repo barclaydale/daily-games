@@ -67,6 +67,9 @@ test("right with hints: only when the latest try was right and used hints", asyn
   const a = (flag, correct, hints) => ({ flag, correct, hints });
   const s = withAnswers({}, [a("fr", true, 2), a("de", true, 1), a("de", true, 0), a("it", false, 3), a("es", true, 4), a("es", false, 0), a("pt", true, 0), a("se", false, 0), a("se", true, 1)]);
   assert.deepEqual(poolCodes("hints", s).sort(), ["fr", "se"]);
+  assert.deepEqual(poolCodes("hints3", s).sort(), ["de", "es", "fr", "se"]);
+  const old = withAnswers({}, [a("nl", true, 1), a("nl", true, 0), a("nl", false, 0), a("nl", true, 0)]);
+  assert.deepEqual(poolCodes("hints3", old), []);
   assert.deepEqual(s.de, { total: 2, correct: 2, hinted: 1, recent: [true, true], recentHints: [0, 1] });
   assert.equal(s.it.hinted, 0);
 });

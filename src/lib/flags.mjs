@@ -148,7 +148,8 @@ export const POOLS = [
   { id: "never", name: "Never done", test: (s) => !s },
   { id: "last3", name: "Wrong in last 3 tries", test: (s) => !!s && s.recent.includes(false) },
   { id: "last1", name: "Wrong last time", test: (s) => !!s && s.recent[0] === false },
-  { id: "hints", name: "Right with hints", test: (s) => !!s && s.recent[0] === true && s.recentHints[0] > 0 },
+  { id: "hints3", name: "Right with hints in last 3", test: (s) => !!s && s.recent.some((c, i) => c && s.recentHints[i] > 0) },
+  { id: "hints", name: "Right with hints last time", test: (s) => !!s && s.recent[0] === true && s.recentHints[0] > 0 },
 ];
 /** `stats` maps code to { total, correct, hinted: right with hints, recent and recentHints: newest-first, up to 3 }. */
 export const poolCodes = (id, stats) => {
