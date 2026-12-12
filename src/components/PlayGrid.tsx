@@ -7,10 +7,14 @@ import { GAMES, TO_TRY, todayFor, type Row } from "@/lib/games";
 // The minute tick also un-greys cards when a game rolls over.
 const subscribe = (cb: () => void) => { const t = setInterval(cb, 30000); return () => clearInterval(t); };
 const minute = () => Math.floor(Date.now() / 60000);
+// A Home Screen web app on iOS runs without Safari extensions, so the script can't save scores there.
+const noop = () => () => {};
+const homeScreenApp = () => !!(navigator as { standalone?: boolean }).standalone;
 
 export default function PlayGrid({ rows }: { rows: Row[] }) {
   const router = useRouter();
   const now = useSyncExternalStore(subscribe, minute, () => 0);
+  const standalone = useSyncExternalStore(noop, homeScreenApp, () => false);
 
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
@@ -26,6 +30,7 @@ export default function PlayGrid({ rows }: { rows: Row[] }) {
 
   return (
     <>
+      {standalone && <p className="warn">Scores aren&apos;t saved from the Home Screen app. Open this site in Safari to play. <a href="/setup">Why?</a></p>}
       <p className="lede">{!now ? " " : n === GAMES.length ? "All done for today." : `${n} of ${GAMES.length} done today`}</p>
       <div className="grid">
         {cards.map(({ g, done }) => (
@@ -40,7 +45,8 @@ export default function PlayGrid({ rows }: { rows: Row[] }) {
       </div>
       <section className="try">
         <h2>Games to try</h2>
-        <p className="lede">Scores aren&apos;t recorded for these.</p>
+        {standalone && <p className="warn">Scores aren&apos;t saved from the Home Screen app. Open this site in Safari to play. <a href="/setup">Why?</a></p>}
+      <p className="lede">Scores aren&apos;t recorded for these.</p>
         <ul>
           {TO_TRY.map((g) => (
             <li key={g.name}><a href={g.url} target="_blank" rel="noopener"><b>{g.name}</b><span>{g.blurb}</span></a></li>

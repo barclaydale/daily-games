@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const src = (f: string) => readFileSync(path.join(process.cwd(), "src/userscript", f), "utf8");
 
 export async function GET(req: Request) {
@@ -34,6 +34,7 @@ export async function GET(req: Request) {
 // @updateURL    ${origin}/daily-games.user.js
 // @downloadURL  ${origin}/daily-games.user.js
 // @run-at       document-idle
+// @inject-into  content
 // @noframes
 // ==/UserScript==
 `;

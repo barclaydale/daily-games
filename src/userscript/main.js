@@ -37,7 +37,7 @@
     const el = document.createElement("div");
     el.textContent = text;
     el.dataset.dgToast = "";
-    el.style.cssText = "position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:999px;" +
+    el.style.cssText = "position:fixed;z-index:2147483647;left:50%;bottom:calc(24px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;text-align:center;" +
       "font:600 14px/1.3 system-ui,sans-serif;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35);background:" + (bad ? "#a83232" : "#1f6f4a");
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 5000);
@@ -85,5 +85,8 @@
   }
   check();
   setInterval(check, 2000);
+  // iOS Safari pauses timers in background tabs: also try when the tab is shown, hidden or left.
   document.addEventListener("visibilitychange", check);
+  window.addEventListener("pageshow", check);
+  window.addEventListener("pagehide", check);
 })();
